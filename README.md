@@ -1,287 +1,329 @@
 # Market Management — Back-end
 
-API REST para gerenciamento de mini mercados desenvolvida em Python com Flask. Permite que cada mercado gerencie seu catálogo de produtos, registre vendas com múltiplos itens, acompanhe indicadores no dashboard e receba código de ativação via WhatsApp. Conta com painel administrativo para gerenciar todos os mercados cadastrados.
+API REST desenvolvida em Python com Flask para gerenciamento de mercados, controle de estoque, vendas e dashboard administrativo.
+
+O sistema permite que sellers gerenciem seus produtos, registrem vendas, acompanhem relatórios em tempo real e realizem autenticação segura utilizando JWT.
+
+O projeto foi desenvolvido como aplicação fullstack acadêmica para gerenciamento de supermercados, contendo integração entre frontend em React/Vite e backend em Flask. 
 
 ---
 
-## Tecnologias
+## Tecnologias utilizadas
 
-| Tecnologia | Versão | Uso |
-|---|---|---|
-| **Python** | 3.14 | Linguagem principal |
-| **Flask** | 3.x | Framework web / HTTP |
-| **Flask-SQLAlchemy** | 3.x | ORM — mapeamento objeto-relacional |
-| **Flask-JWT-Extended** | 4.x | Autenticação via token JWT |
-| **Werkzeug** | 3.x | Hash de senhas |
-| **Twilio** | 9.x | Envio de código de ativação via WhatsApp |
-| **python-dotenv** | — | Leitura de variáveis de ambiente |
-| **SQLite** | — | Banco de dados (arquivo local) |
-
----
-
-## Arquitetura
-
-O projeto segue uma arquitetura em camadas inspirada no padrão **DDD (Domain-Driven Design)**:
-
-```
-backend/
-├── run.py                          # Ponto de entrada da aplicação
-├── requirements.txt                # Dependências
-├── .env                            # Variáveis de ambiente (não commitado)
-└── src/
-    ├── routes.py                   # Registro de todas as rotas HTTP
-    ├── config/
-    │   └── data_base.py            # Configuração do SQLAlchemy e JWT
-    ├── Domain/                     # Entidades de domínio (objetos puros)
-    │   ├── user.py                 # UserDomain
-    │   ├── product.py              # ProductDomain
-    │   └── sale.py                 # SaleDomain
-    ├── Infrastructure/
-    │   ├── Model/                  # Modelos do banco (SQLAlchemy)
-    │   │   ├── user.py             # Tabela users
-    │   │   ├── product.py          # Tabela products
-    │   │   ├── sale.py             # Tabela sales (itens de venda)
-    │   │   └── sale_order.py       # Tabela sale_orders (pedidos)
-    │   └── http/
-    │       └── whats_app.py        # Integração Twilio WhatsApp
-    └── Application/
-        ├── Controllers/            # Recebem requisições e retornam respostas JSON
-        │   ├── auth_controller.py
-        │   ├── user_controller.py
-        │   ├── product_controller.py
-        │   ├── sale_controller.py
-        │   ├── dashboard_controller.py
-        │   └── admin_controller.py
-        └── Service/                # Regras de negócio
-            ├── user_service.py
-            ├── product_service.py
-            └── sale_service.py
-```
-
-### Fluxo de uma requisição
-
-```
-HTTP Request → routes.py → Controller → Service → Model (SQLAlchemy) → SQLite
-                                      ↓
-                               Domain Object → Controller → JSON Response
-```
+| Tecnologia         | Uso                     |
+| ------------------ | ----------------------- |
+| Python             | Linguagem principal     |
+| Flask              | Framework web           |
+| Flask-SQLAlchemy   | ORM                     |
+| Flask-JWT-Extended | Autenticação JWT        |
+| Flask-CORS         | Integração com frontend |
+| SQLite             | Banco de dados          |
+| Twilio             | Integração WhatsApp     |
+| python-dotenv      | Variáveis de ambiente   |
+| Werkzeug           | Hash de senhas          |
 
 ---
 
-## Modelos de Dados
-
-### `users`
-| Campo | Tipo | Descrição |
-|---|---|---|
-| id | Integer | Chave primária |
-| name | String | Nome do mercado |
-| cnpj | String | CNPJ único |
-| email | String | E-mail único |
-| phone | String | Telefone (WhatsApp) |
-| password | String | Senha com hash bcrypt |
-| status | String | `ACTIVE` ou `INACTIVE` |
-| activation_code | String | Código de 4 dígitos para ativação |
-| role | String | `SELLER` ou `ADMIN` |
-
-### `products`
-| Campo | Tipo | Descrição |
-|---|---|---|
-| id | Integer | Chave primária |
-| seller_id | Integer | FK → users |
-| name | String | Nome do produto |
-| price | Float | Preço unitário |
-| quantity | Integer | Quantidade em estoque |
-| status | String | `ACTIVE` ou `INACTIVE` |
-| img | String | URL da imagem |
-| categoria | String | Categoria do produto |
-
-### `sale_orders`
-| Campo | Tipo | Descrição |
-|---|---|---|
-| id | Integer | Chave primária (ID do pedido) |
-| seller_id | Integer | FK → users |
-| total | Float | Valor total do pedido |
-| created_at | DateTime | Data e hora |
-
-### `sales`
-| Campo | Tipo | Descrição |
-|---|---|---|
-| id | Integer | Chave primária |
-| order_id | Integer | FK → sale_orders |
-| product_id | Integer | FK → products |
-| seller_id | Integer | FK → users |
-| quantidade | Integer | Quantidade vendida |
-| preco_unitario | Float | Preço no momento da venda |
-| created_at | DateTime | Data e hora |
-
----
-
-## Endpoints
-
-### Health
-| Método | Rota | Auth | Descrição |
-|---|---|---|---|
-| GET | `/api` | — | Status da API |
+## Funcionalidades
 
 ### Autenticação
-| Método | Rota | Auth | Descrição |
-|---|---|---|---|
-| POST | `/api/auth/login` | — | Login (sellers e admins) |
 
-### Mercados (Sellers)
-| Método | Rota | Auth | Descrição |
-|---|---|---|---|
-| POST | `/api/sellers` | — | Cadastrar novo mercado |
-| POST | `/api/sellers/activate` | — | Ativar conta com código WhatsApp |
-| GET | `/api/sellers/:id` | JWT | Buscar dados do mercado |
-| PUT | `/api/sellers/:id` | JWT | Atualizar dados do mercado |
-| PATCH | `/api/sellers/:id/inactivate` | JWT | Inativar mercado |
+* Login com JWT
+* Ativação de conta
+* Cadastro de sellers
+* Controle de permissões administrativas
 
 ### Produtos
-| Método | Rota | Auth | Descrição |
-|---|---|---|---|
-| GET | `/api/products` | JWT | Listar produtos do mercado autenticado |
-| POST | `/api/products` | JWT | Criar produto |
-| GET | `/api/products/:id` | JWT | Buscar produto |
-| PUT | `/api/products/:id` | JWT | Atualizar produto |
-| PATCH | `/api/products/:id/activate` | JWT | Ativar produto |
-| PATCH | `/api/products/:id/inactivate` | JWT | Inativar produto |
-| DELETE | `/api/products/:id` | JWT | Deletar produto |
+
+* Cadastro de produtos
+* Edição de produtos
+* Controle de estoque
+* Ativação/Inativação
+* Upload de imagem
+* Listagem por seller
 
 ### Vendas
-| Método | Rota | Auth | Descrição |
-|---|---|---|---|
-| POST | `/api/sales` | JWT | Registrar pedido com múltiplos produtos |
-| GET | `/api/sales` | JWT | Listar pedidos do mercado |
 
-**Body do POST `/api/sales`:**
-```json
-{
-  "items": [
-    { "product_id": 1, "quantity": 3 },
-    { "product_id": 4, "quantity": 1 }
-  ]
-}
+* Registro de vendas
+* Controle automático de estoque
+* Histórico de vendas
+* Validação de estoque disponível
+
+### Dashboard
+
+* Quantidade de produtos
+* Total vendido
+* Produtos mais vendidos
+* Relatórios por categoria
+* Vendas por dia
+* Monitoramento de estoque
+
+### Administração
+
+* Cadastro de administradores
+* Gerenciamento de sellers
+* Ativação e inativação de contas
+
+---
+
+## Arquitetura do projeto
+
+O projeto segue arquitetura em camadas inspirada em DDD (Domain-Driven Design). 
+
+```bash
+backend/
+├── run.py
+├── requirements.txt
+├── market_management.db
+├── src/
+│   ├── routes.py
+│   ├── config/
+│   ├── Domain/
+│   ├── Infrastructure/
+│   └── Application/
+└── README.md
+```
+
+### Fluxo da aplicação
+
+```bash
+HTTP Request
+   ↓
+Routes
+   ↓
+Controllers
+   ↓
+Services
+   ↓
+Models / SQLite
+   ↓
+JSON Response
+```
+
+---
+
+## Regras de negócio
+
+O sistema garante:
+
+* sellers acessam apenas seus próprios produtos
+* produtos inativos não podem ser vendidos
+* sellers inativos não podem realizar vendas
+* não é permitido vender quantidade acima do estoque disponível
+* autenticação protegida via JWT
+
+
+
+---
+
+## Estrutura de dados
+
+### Users
+
+* Nome
+* E-mail
+* Senha
+* CNPJ
+* WhatsApp
+* Status
+* Role
+* Código de ativação
+
+### Products
+
+* Nome
+* Preço
+* Quantidade
+* Categoria
+* Imagem
+* Status
+
+### Sales
+
+* Produto
+* Quantidade vendida
+* Valor da venda
+* Data da venda
+
+---
+
+## Endpoints principais
+
+### Auth
+
+```http
+POST /api/auth/login
+```
+
+### Sellers
+
+```http
+POST /api/sellers
+POST /api/sellers/activate
+GET /api/sellers/:id
+```
+
+### Products
+
+```http
+GET /api/products
+POST /api/products
+PUT /api/products/:id
+DELETE /api/products/:id
+```
+
+### Sales
+
+```http
+POST /api/sales
+GET /api/sales
 ```
 
 ### Dashboard
-| Método | Rota | Auth | Descrição |
-|---|---|---|---|
-| GET | `/api/dashboard` | JWT | Indicadores de estoque, vendas por dia, top produtos e por categoria |
 
-**Resposta do GET `/api/dashboard`:**
-```json
-{
-  "total_produtos": 10,
-  "total_estoque": 350,
-  "total_vendido": 1250.00,
-  "num_vendas": 42,
-  "baixo_estoque": 2,
-  "vendas_por_dia": [{ "dia": "2026-05-01", "total": 150.00 }],
-  "top_produtos": [{ "nome": "Água", "quantidade": 50 }],
-  "vendas_por_categoria": [{ "categoria": "Bebidas", "total": 300.00 }]
-}
+```http
+GET /api/dashboard
 ```
 
 ### Admin
-| Método | Rota | Auth | Descrição |
-|---|---|---|---|
-| POST | `/api/admin/register` | Secret key | Cadastrar administrador |
-| GET | `/api/admin/sellers` | JWT Admin | Listar todos os mercados |
-| DELETE | `/api/admin/sellers/:id` | JWT Admin | Deletar mercado |
-| PATCH | `/api/admin/sellers/:id/toggle` | JWT Admin | Ativar/desativar mercado |
 
-**Body do POST `/api/admin/register`:**
-```json
-{
-  "secret": "valor-do-ADMIN_SECRET-no-.env",
-  "name": "Admin",
-  "email": "admin@email.com",
-  "password": "senha123"
-}
+```http
+POST /api/admin/register
+GET /api/admin/sellers
 ```
 
 ---
 
-## Categorias de Produtos
+## Pré-requisitos
 
-`Bebidas` · `Alimentos` · `Laticínios` · `Higiene` · `Limpeza` · `Hortifruti` · `Cereais e Grãos` · `Outros`
+Antes de iniciar o projeto é necessário ter instalado:
 
----
+* Python 3.10+
+* Git
+* pip
+* Ambiente virtual Python
 
-## Fluxo de Cadastro e Ativação
+Download do Python:
 
-```
-1. POST /api/sellers        → cria conta com status INACTIVE
-                            → gera código de 4 dígitos
-                            → envia código via WhatsApp (Twilio Sandbox)
-
-2. POST /api/sellers/activate → valida telefone + código
-                               → status passa para ACTIVE
-
-3. POST /api/auth/login     → retorna token JWT válido por 1h
-```
+https://www.python.org/downloads/
 
 ---
 
-## Como rodar
+## Como rodar o projeto
 
-### Pré-requisitos
-
-- Python 3.10+
-- Conta no [Twilio](https://www.twilio.com) com sandbox WhatsApp configurado
-
-### Instalação
+Clone o repositório:
 
 ```bash
-git clone https://github.com/Gesoaress/market-backend.git
-cd market-backend
+git clone https://github.com/EveMerces/Market-BackEnd.git
+```
+
+Entre na pasta:
+
+```bash
+cd Market-BackEnd
+```
+
+Crie o ambiente virtual:
+
+```bash
 python3 -m venv .venv
-source .venv/bin/activate   # Windows: .venv\Scripts\activate
+```
+
+Ative o ambiente virtual:
+
+### Windows
+
+```bash
+.venv\Scripts\activate
+```
+
+### Linux / MacOS
+
+```bash
+source .venv/bin/activate
+```
+
+Instale as dependências:
+
+```bash
 .venv/bin/python -m pip install -r requirements.txt
 ```
 
-Crie o arquivo `.env` na raiz do projeto:
+Execute a aplicação:
+
+```bash
+python run.py
+```
+
+A API será iniciada em:
+
+```bash
+http://127.0.0.1:5000
+```
+
+
+
+---
+
+## Variáveis de ambiente
+
+Crie um arquivo `.env` na raiz do projeto:
 
 ```env
-TWILIO_ACCOUNT_SID=ACxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-TWILIO_AUTH_TOKEN=xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx
-TWILIO_WHATSAPP_NUMBER=+14155238886
-ADMIN_SECRET=sua-chave-secreta-admin
-JWT_SECRET_KEY=sua-chave-jwt-secreta
-```
-
-### Executar
-
-```bash
-.venv/bin/python run.py
-```
-
-API disponível em `http://localhost:5000`.  
-O banco de dados SQLite (`market_management.db`) é criado automaticamente na primeira execução.
-
-### Criar o primeiro administrador
-
-```bash
-curl -X POST http://localhost:5000/api/admin/register \
-  -H "Content-Type: application/json" \
-  -d '{"secret":"sua-chave-secreta-admin","name":"Admin","email":"admin@email.com","password":"senha123"}'
+TWILIO_ACCOUNT_SID=SEU_SID
+TWILIO_AUTH_TOKEN=SEU_TOKEN
+TWILIO_WHATSAPP_NUMBER=SEU_NUMERO
+ADMIN_SECRET=SUA_CHAVE_ADMIN
+JWT_SECRET_KEY=SUA_CHAVE_JWT
 ```
 
 ---
 
-## Variáveis de Ambiente
+## Integração com Frontend
 
-| Variável | Descrição |
-|---|---|
-| `TWILIO_ACCOUNT_SID` | SID da conta Twilio |
-| `TWILIO_AUTH_TOKEN` | Token de autenticação Twilio |
-| `TWILIO_WHATSAPP_NUMBER` | Número do sandbox WhatsApp (`+14155238886`) |
-| `ADMIN_SECRET` | Chave secreta para criar administradores |
-| `JWT_SECRET_KEY` | Chave para assinar tokens JWT |
+O backend se comunica com a aplicação frontend desenvolvida em React + Vite.
+
+Repositório do frontend:
+
+https://github.com/EveMerces/Market-FrontEnd.git
+
+O frontend deve estar rodando simultaneamente para utilização completa do sistema.
 
 ---
 
-## Projeto relacionado
+## Executando frontend + backend
 
-- **Front-end:** [market-frontend](https://github.com/Gesoaress/market-frontend)
+Abra dois terminais.
+
+### Terminal 1 — Backend
+
+```bash
+git clone https://github.com/EveMerces/Market-BackEnd.git
+cd Market-BackEnd
+
+python3 -m venv .venv
+.venv\Scripts\activate
+
+.venv/bin/python -m pip install -r requirements.txt
+
+python run.py
+```
+
+### Terminal 2 — Frontend
+
+```bash
+git clone https://github.com/EveMerces/Market-FrontEnd.git
+cd Market-FrontEnd
+
+npm install
+npm run dev
+```
+
+---
+
+## Objetivo do projeto
+
+Projeto desenvolvido para fins acadêmicos e apresentação de um sistema fullstack de gerenciamento de supermercado.
+
+---
+
