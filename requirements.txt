@@ -4,5 +4,5 @@ Werkzeug>=3.0
 SQLAlchemy>=2.0
 twilio
 python-dotenv
-twilio
 flask-jwt-extended
+Flask-Cors
